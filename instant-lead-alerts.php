@@ -2,14 +2,32 @@
 /**
  * Plugin Name: Instant Lead Alerts
  * Description: Sends form submissions to Instant Lead Alerts API for SMS notifications
- * Version: 1.0.0
- * Author: Instant Lead Alerts
+ * Version: 1.0.1
+ * Author: Air Wing Web Design & SEO
  * Text Domain: instant-lead-alerts
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  */
 
 if (!defined('ABSPATH')) {
     exit;
 }
+
+/*
+|--------------------------------------------------------------------------
+| Plugin Update Checker
+|--------------------------------------------------------------------------
+*/
+
+require_once __DIR__ . '/plugin-update-checker/plugin-update-checker.php';
+
+use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
+
+$updateChecker = PucFactory::buildUpdateChecker(
+    'https://github.com/AirWingWebDesignSEO/instant-lead-alerts-wp/',
+    __FILE__,
+    'instant-lead-alerts-wp'
+);
 
 define('ILA_PLUGIN_FILE', __FILE__);
 define('ILA_PLUGIN_DIR', plugin_dir_path(__FILE__));
