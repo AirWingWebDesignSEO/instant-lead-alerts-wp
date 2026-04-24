@@ -17,7 +17,7 @@ class Instant_Lead_Alerts_Plugin {
         $logger = new ILA_Logger($settings);
         $api_client = new ILA_API_Client($settings, $logger);
 
-        $fluentforms_integration = new ILA_FluentForms_Integration($api_client, $logger);
+        $fluentforms_integration = new ILA_FluentForms_Integration($api_client, $logger, $settings);
         $fluentforms_integration->register_hooks();
     }
 }

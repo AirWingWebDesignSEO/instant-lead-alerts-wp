@@ -59,6 +59,14 @@ class ILA_Settings {
             'instant-lead-alerts',
             'ila_main_section'
         );
+
+        add_settings_field(
+            'include_technical_fields',
+            esc_html__('Include technical fields', 'instant-lead-alerts'),
+            array($this, 'render_include_technical_fields_field'),
+            'instant-lead-alerts',
+            'ila_main_section'
+        );
     }
 
     public function sanitize_settings($input) {
@@ -67,6 +75,7 @@ class ILA_Settings {
         $sanitized = array();
         $sanitized['api_key'] = isset($input['api_key']) ? sanitize_text_field($input['api_key']) : '';
         $sanitized['enable_logging'] = !empty($input['enable_logging']) ? 1 : 0;
+        $sanitized['include_technical_fields'] = !empty($input['include_technical_fields']) ? 1 : 0;
 
         $default_url = $this->get_default_api_url();
         $provided_url = isset($input['api_url']) ? esc_url_raw($input['api_url']) : $default_url;
@@ -133,6 +142,21 @@ class ILA_Settings {
         <?php
     }
 
+    public function render_include_technical_fields_field() {
+        $settings = $this->get_settings();
+        ?>
+        <label>
+            <input
+                type="checkbox"
+                name="<?php echo esc_attr(self::OPTION_KEY); ?>[include_technical_fields]"
+                value="1"
+                <?php checked(!empty($settings['include_technical_fields']), true); ?>
+            />
+            <?php echo esc_html__('Include CAPTCHA, nonce, and other technical fields in payload', 'instant-lead-alerts'); ?>
+        </label>
+        <?php
+    }
+
     public function get_settings() {
         $stored = get_option(self::OPTION_KEY, array());
 
@@ -142,6 +166,7 @@ class ILA_Settings {
                 'api_url' => $this->get_default_api_url(),
                 'api_key' => '',
                 'enable_logging' => 0,
+                'include_technical_fields' => 0,
             )
         );
     }
@@ -159,6 +184,11 @@ class ILA_Settings {
     public function is_logging_enabled() {
         $settings = $this->get_settings();
         return !empty($settings['enable_logging']);
+    }
+
+    public function include_technical_fields() {
+        $settings = $this->get_settings();
+        return !empty($settings['include_technical_fields']);
     }
 
     private function get_default_api_url() {
