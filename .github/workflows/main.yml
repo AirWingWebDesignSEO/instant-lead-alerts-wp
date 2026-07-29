@@ -1,11 +1,6 @@
 name: Create Release
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'instant-lead-alerts.php'
   workflow_dispatch:
 
 permissions:
