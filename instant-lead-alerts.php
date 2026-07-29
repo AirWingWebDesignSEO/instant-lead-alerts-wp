@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Instant Lead Alerts
  * Description: Sends form submissions to Instant Lead Alerts API for SMS notifications
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Air Wing Web Design & SEO
  * Text Domain: instant-lead-alerts
  * License: GPLv2 or later
