@@ -110,7 +110,7 @@ class ILA_Settings {
             class="regular-text"
             name="<?php echo esc_attr(self::OPTION_KEY); ?>[api_url]"
             value="<?php echo esc_attr($settings['api_url']); ?>"
-            placeholder="https://api.instantleadalerts.com/leads"
+            placeholder="https://instantleadalerts.com/api/leads"
         />
         <?php
     }
@@ -192,7 +192,7 @@ class ILA_Settings {
     }
 
     private function get_default_api_url() {
-        return 'https://api.instantleadalerts.com/leads';
+        return 'https://instantleadalerts.com/api/leads';
     }
 
     private function is_valid_url($url) {

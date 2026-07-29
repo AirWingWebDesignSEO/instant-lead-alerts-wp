@@ -52,8 +52,28 @@ class ILA_FluentForms_Integration {
     }
 
     private function normalize_payload($submission_id, $form_id, $form_name, $fields) {
+        $honeypot_value = '';
+        if (isset($fields['ila_hp'])) {
+            $honeypot_value = is_string($fields['ila_hp']) ? $fields['ila_hp'] : '';
+            unset($fields['ila_hp']);
+        }
+
+        $page_loaded_at = null;
+        $submit_latency_ms = null;
+        if (isset($fields['ila_loaded_at'])) {
+            $page_loaded_at = is_string($fields['ila_loaded_at']) ? $fields['ila_loaded_at'] : null;
+            unset($fields['ila_loaded_at']);
+            if ($page_loaded_at) {
+                $loaded_ms = strtotime($page_loaded_at);
+                if ($loaded_ms) {
+                    $submit_latency_ms = max(0, (time() - $loaded_ms) * 1000);
+                }
+            }
+        }
+
         return array(
             'source' => 'wordpress',
+            'connector' => 'wordpress',
             'form_plugin' => 'fluentforms',
             'plugin_version' => ILA_PLUGIN_VERSION,
             'form_name' => $form_name,
@@ -62,9 +82,31 @@ class ILA_FluentForms_Integration {
             'submitted_at' => gmdate('c'),
             'site_url' => esc_url_raw(home_url('/')),
             'page_url' => $this->extract_page_url(),
+            'visitor_ip' => $this->extract_visitor_ip(),
+            'user_agent' => isset($_SERVER['HTTP_USER_AGENT'])
+                ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT']))
+                : '',
+            'honeypot_filled' => $honeypot_value !== '',
+            'page_loaded_at' => $page_loaded_at,
+            'submit_latency_ms' => $submit_latency_ms,
             'hints' => $this->build_hints($fields),
             'fields' => $fields,
         );
+    }
+
+    private function extract_visitor_ip() {
+        $candidates = array('HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR');
+        foreach ($candidates as $key) {
+            if (empty($_SERVER[$key])) {
+                continue;
+            }
+            $raw = sanitize_text_field(wp_unslash($_SERVER[$key]));
+            $first = trim(explode(',', $raw)[0]);
+            if ($first !== '') {
+                return $first;
+            }
+        }
+        return '';
     }
 
     private function sanitize_recursive($value, $path) {
