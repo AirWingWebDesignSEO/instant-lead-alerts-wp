@@ -26,11 +26,26 @@ class ILA_FluentForms_Integration {
     }
 
     public function register_hooks() {
+        // Prefer namespaced hook; fall back for older Fluent. Guard against double-fire
+        // when both actions run on the same submission.
+        add_action('fluentform/submission_inserted', array($this, 'handle_submission'), 10, 3);
         add_action('fluentform_submission_inserted', array($this, 'handle_submission'), 10, 3);
     }
 
+    /**
+     * @var array<int,bool>
+     */
+    private $handled_entries = array();
+
     public function handle_submission($entry_id, $form_data, $form) {
         $submission_id = absint($entry_id);
+        if ($submission_id && isset($this->handled_entries[$submission_id])) {
+            return;
+        }
+        if ($submission_id) {
+            $this->handled_entries[$submission_id] = true;
+        }
+
         $form_name = $this->extract_form_name($form);
         $form_id = $this->extract_form_id($form);
         $fields = $this->sanitize_recursive($form_data, '');
@@ -38,6 +53,7 @@ class ILA_FluentForms_Integration {
 
         $payload = $this->normalize_payload($submission_id, $form_id, $form_name, $fields);
         $result = $this->api_client->sendLead($payload);
+        ILA_Form_Signals::clear_stash();
 
         if (empty($result['success'])) {
             $this->logger->error(
@@ -52,24 +68,8 @@ class ILA_FluentForms_Integration {
     }
 
     private function normalize_payload($submission_id, $form_id, $form_name, $fields) {
-        $honeypot_value = '';
-        if (isset($fields['ila_hp'])) {
-            $honeypot_value = is_string($fields['ila_hp']) ? $fields['ila_hp'] : '';
-            unset($fields['ila_hp']);
-        }
-
-        $page_loaded_at = null;
-        $submit_latency_ms = null;
-        if (isset($fields['ila_loaded_at'])) {
-            $page_loaded_at = is_string($fields['ila_loaded_at']) ? $fields['ila_loaded_at'] : null;
-            unset($fields['ila_loaded_at']);
-            if ($page_loaded_at) {
-                $loaded_ms = strtotime($page_loaded_at);
-                if ($loaded_ms) {
-                    $submit_latency_ms = max(0, (time() - $loaded_ms) * 1000);
-                }
-            }
-        }
+        $signals = ILA_Form_Signals::extract_signals($fields);
+        $fields = ILA_Form_Signals::strip_signal_fields($fields);
 
         return array(
             'source' => 'wordpress',
@@ -86,9 +86,10 @@ class ILA_FluentForms_Integration {
             'user_agent' => isset($_SERVER['HTTP_USER_AGENT'])
                 ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT']))
                 : '',
-            'honeypot_filled' => $honeypot_value !== '',
-            'page_loaded_at' => $page_loaded_at,
-            'submit_latency_ms' => $submit_latency_ms,
+            'honeypot_filled' => $signals['honeypot_filled'],
+            'page_loaded_at' => $signals['page_loaded_at'],
+            'submit_latency_ms' => $signals['submit_latency_ms'],
+            'form_signals_captured' => $signals['form_signals_captured'],
             'hints' => $this->build_hints($fields),
             'fields' => $fields,
         );

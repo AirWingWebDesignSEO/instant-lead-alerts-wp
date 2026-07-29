@@ -49,24 +49,8 @@ class ILA_CF7_Integration {
         }
 
         $fields = $this->sanitize_recursive($posted, '');
-        $honeypot_value = '';
-        if (isset($fields['ila_hp'])) {
-            $honeypot_value = is_string($fields['ila_hp']) ? $fields['ila_hp'] : '';
-            unset($fields['ila_hp']);
-        }
-
-        $page_loaded_at = null;
-        $submit_latency_ms = null;
-        if (isset($fields['ila_loaded_at'])) {
-            $page_loaded_at = is_string($fields['ila_loaded_at']) ? $fields['ila_loaded_at'] : null;
-            unset($fields['ila_loaded_at']);
-            if ($page_loaded_at) {
-                $loaded_ms = strtotime($page_loaded_at);
-                if ($loaded_ms) {
-                    $submit_latency_ms = max(0, (time() - $loaded_ms) * 1000);
-                }
-            }
-        }
+        $signals = ILA_Form_Signals::extract_signals($fields);
+        $fields = ILA_Form_Signals::strip_signal_fields($fields);
 
         $form_id = method_exists($contact_form, 'id') ? absint($contact_form->id()) : 0;
         $form_name = method_exists($contact_form, 'title')
@@ -88,9 +72,10 @@ class ILA_CF7_Integration {
             'user_agent' => isset($_SERVER['HTTP_USER_AGENT'])
                 ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT']))
                 : '',
-            'honeypot_filled' => $honeypot_value !== '',
-            'page_loaded_at' => $page_loaded_at,
-            'submit_latency_ms' => $submit_latency_ms,
+            'honeypot_filled' => $signals['honeypot_filled'],
+            'page_loaded_at' => $signals['page_loaded_at'],
+            'submit_latency_ms' => $signals['submit_latency_ms'],
+            'form_signals_captured' => $signals['form_signals_captured'],
             'hints' => $this->build_hints($fields),
             'fields' => $fields,
         );

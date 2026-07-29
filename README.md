@@ -22,6 +22,11 @@ Sends WordPress form submissions to the [Instant Lead Alerts](https://instantlea
 - Fluent Forms
 - Contact Form 7
 
+The plugin injects a honeypot + page-load timestamp into forms. On Fluent Forms,
+those values are stripped from the saved entry (Fluent only keeps configured
+fields) but Instant Lead Alerts still reads them from the raw request so spam
+scoring can use them.
+
 Phones, alert policy, and service ZIPs are managed in the hosted dashboard — the plugin only stores the API URL and key.
 
 ## Updates
