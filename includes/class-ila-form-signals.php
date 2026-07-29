@@ -57,7 +57,7 @@ JS;
         wp_add_inline_script('ila-form-signals', $js);
     }
 
-    public function append_fluent_fields($form, $form_object) {
+    public function append_fluent_fields($form, $form_object = null) {
         return $form;
     }
 }
