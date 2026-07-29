@@ -1,0 +1,67 @@
+name: Create Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'instant-lead-alerts.php'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version from plugin header
+        id: vars
+        run: |
+          VERSION=$(grep -m 1 -oP '^\s*\*\s*Version:\s*\K[0-9]+\.[0-9]+\.[0-9]+' instant-lead-alerts.php)
+
+          if [ -z "$VERSION" ]; then
+            echo "Could not find a 'Version: X.Y.Z' line in instant-lead-alerts.php"
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check tag doesn't already exist
+        run: |
+          if git rev-parse "${{ steps.vars.outputs.tag }}" >/dev/null 2>&1 || \
+             git ls-remote --tags origin | grep -q "refs/tags/${{ steps.vars.outputs.tag }}$"; then
+            echo "Tag ${{ steps.vars.outputs.tag }} already exists. Did you forget to bump the version number in instant-lead-alerts.php?"
+            exit 1
+          fi
+
+      - name: Check release doesn't already exist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ steps.vars.outputs.tag }}" >/dev/null 2>&1; then
+            echo "Release ${{ steps.vars.outputs.tag }} already exists. Did you forget to bump the version number in instant-lead-alerts.php?"
+            exit 1
+          fi
+
+      - name: Create and push tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.vars.outputs.tag }}" -m "Release ${{ steps.vars.outputs.version }}"
+          git push origin "${{ steps.vars.outputs.tag }}"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.vars.outputs.tag }}
+          name: ${{ steps.vars.outputs.version }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
